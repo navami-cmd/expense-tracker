@@ -48,6 +48,13 @@ export class Dashboard {
       .reduce((sum, t) => sum + Number(t.amount), 0),
   );
   balance = computed(() => this.totalIncome() - this.totalExpense());
+    spentPercent = computed(() => {
+    const income = this.totalIncome();
+    const expense = this.totalExpense();
+    if (expense === 0) return 0;
+    if (income === 0) return 100;
+    return Math.min(100, Math.round((expense / income) * 100));
+  });
 
   constructor() {
     this.loadCategories();
@@ -70,11 +77,12 @@ export class Dashboard {
       error: (err) => this.handleError(err),
     });
   }
-
-  onTypeChange(newType: string) {
+    onTypeChange(newType: string) {
+    if (newType === this.type()) return;
     this.type.set(newType);
     this.loadCategories();
   }
+
 
   save() {
     this.error.set('');
