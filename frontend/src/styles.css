@@ -199,3 +199,58 @@ th {
     grid-template-columns: 1fr;
   }
 }
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.summary-box {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+}
+
+.summary-box span {
+  display: block;
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+.summary-box strong {
+  font-size: 20px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+}
+
+button.secondary {
+  background: #6b7280;
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+button.row-btn {
+  width: auto;
+  margin: 0 4px 0 0;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+button.row-btn.delete {
+  background: #b42318;
+}
+
+@media (max-width: 600px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+}

@@ -14,6 +14,7 @@ export interface Transaction {
   date: string;
   remarks: string | null;
   category: string;
+  category_id: number;
 }
 
 export interface NewTransaction {
@@ -39,5 +40,13 @@ export class TransactionService {
 
   addTransaction(data: NewTransaction) {
     return this.http.post<{ message: string }>(`${this.api}/transactions`, data);
+  }
+
+  updateTransaction(id: number, data: NewTransaction) {
+    return this.http.put<{ message: string }>(`${this.api}/transactions/${id}`, data);
+  }
+
+  deleteTransaction(id: number) {
+    return this.http.delete<{ message: string }>(`${this.api}/transactions/${id}`);
   }
 }

@@ -7,8 +7,23 @@
     </div>
   </div>
 
+  <div class="summary">
+    <div class="summary-box">
+      <span>Total Income</span>
+      <strong class="income-text">{{ totalIncome() | number: '1.2-2' }}</strong>
+    </div>
+    <div class="summary-box">
+      <span>Total Expense</span>
+      <strong class="expense-text">{{ totalExpense() | number: '1.2-2' }}</strong>
+    </div>
+    <div class="summary-box">
+      <span>Balance</span>
+      <strong [class]="balance() >= 0 ? 'income-text' : 'expense-text'">{{ balance() | number: '1.2-2' }}</strong>
+    </div>
+  </div>
+
   <div class="card">
-    <h3>Add Transaction</h3>
+    <h3>{{ editingId() ? 'Edit Transaction' : 'Add Transaction' }}</h3>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
@@ -17,7 +32,7 @@
       <p class="success">{{ success() }}</p>
     }
 
-    <form (ngSubmit)="add()">
+    <form (ngSubmit)="save()">
       <div class="grid">
         <div>
           <label for="type">Type</label>
@@ -53,9 +68,14 @@
         </div>
       </div>
 
-      <button type="submit" [disabled]="loading()">
-        {{ loading() ? 'Adding...' : 'Add Transaction' }}
-      </button>
+      <div class="btn-row">
+        <button type="submit" [disabled]="loading()">
+          {{ loading() ? 'Saving...' : editingId() ? 'Update Transaction' : 'Add Transaction' }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="secondary" (click)="cancelEdit()">Cancel</button>
+        }
+      </div>
     </form>
   </div>
 
@@ -74,6 +94,7 @@
               <th>Type</th>
               <th>Amount</th>
               <th>Remarks</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -90,6 +111,10 @@
                   {{ t.type === 'income' ? '+' : '-' }}{{ t.amount }}
                 </td>
                 <td>{{ t.remarks }}</td>
+                <td class="actions">
+                  <button type="button" class="row-btn" (click)="edit(t)">Edit</button>
+                  <button type="button" class="row-btn delete" (click)="remove(t)">Delete</button>
+                </td>
               </tr>
             }
           </tbody>
