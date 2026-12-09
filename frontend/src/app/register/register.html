@@ -1,27 +1,41 @@
 <div class="auth-page">
-  <form class="auth-card" (ngSubmit)="onSubmit()">
-    <h2>Register</h2>
+  <aside class="auth-side">
+    <div class="brand">Expense Tracker</div>
+    <h1>Record what comes in and what goes out. Know where you stand.</h1>
+  </aside>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
-    @if (success()) {
-      <p class="success">{{ success() }}</p>
-    }
+  <main class="auth-main">
+    <form class="auth-card" (ngSubmit)="onSubmit()">
+      <h2>Create your account</h2>
+      <p class="lede">You only need a name, an email and a password.</p>
 
-    <label for="name">Name</label>
-    <input id="name" name="name" type="text" [(ngModel)]="name" placeholder="Enter your name" />
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (success()) {
+        <p class="success" role="status">{{ success() }}</p>
+      }
 
-    <label for="email">Email</label>
-    <input id="email" name="email" type="email" [(ngModel)]="email" placeholder="Enter your email" />
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" autocomplete="name" [(ngModel)]="name" placeholder="Your name" />
+      </div>
 
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" [(ngModel)]="password" placeholder="At least 6 characters" />
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" [(ngModel)]="email" placeholder="you@example.com" />
+      </div>
 
-    <button type="submit" [disabled]="loading()">
-      {{ loading() ? 'Registering...' : 'Register' }}
-    </button>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" [(ngModel)]="password" placeholder="At least 6 characters" />
+      </div>
 
-    <p class="switch">Already have an account? <a routerLink="/login">Sign In</a></p>
-  </form>
+      <button type="submit" class="btn btn-block" [disabled]="loading()">
+        {{ loading() ? 'Creating account...' : 'Create account' }}
+      </button>
+
+      <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+    </form>
+  </main>
 </div>
