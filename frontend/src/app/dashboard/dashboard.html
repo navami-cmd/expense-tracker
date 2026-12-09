@@ -1,0 +1,100 @@
+<div class="page">
+  <div class="topbar">
+    <h2>Expense Tracker</h2>
+    <div class="user">
+      <span>Hi, {{ name }}</span>
+      <button type="button" class="small" (click)="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Add Transaction</h3>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="success">{{ success() }}</p>
+    }
+
+    <form (ngSubmit)="add()">
+      <div class="grid">
+        <div>
+          <label for="type">Type</label>
+          <select id="type" name="type" [ngModel]="type()" (ngModelChange)="onTypeChange($event)">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="category">Category</label>
+          <select id="category" name="category" [(ngModel)]="categoryId">
+            <option [ngValue]="null">Select a category</option>
+            @for (c of categories(); track c.id) {
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="amount">Amount</label>
+          <input id="amount" name="amount" type="number" min="0" step="0.01" [(ngModel)]="amount" placeholder="0.00" />
+        </div>
+
+        <div>
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" [(ngModel)]="date" />
+        </div>
+
+        <div class="full">
+          <label for="remarks">Remarks</label>
+          <input id="remarks" name="remarks" type="text" [(ngModel)]="remarks" placeholder="Optional notes" />
+        </div>
+      </div>
+
+      <button type="submit" [disabled]="loading()">
+        {{ loading() ? 'Adding...' : 'Add Transaction' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Your Transactions</h3>
+
+    @if (transactions().length === 0) {
+      <p class="empty">No transactions yet. Add your first one above.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of transactions(); track t.id) {
+              <tr>
+                <td>{{ t.date }}</td>
+                <td>{{ t.category }}</td>
+                <td>
+                  <span class="badge" [class.income]="t.type === 'income'" [class.expense]="t.type === 'expense'">
+                    {{ t.type === 'income' ? 'Income' : 'Expense' }}
+                  </span>
+                </td>
+                <td [class]="t.type === 'income' ? 'amt income-text' : 'amt expense-text'">
+                  {{ t.type === 'income' ? '+' : '-' }}{{ t.amount }}
+                </td>
+                <td>{{ t.remarks }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
