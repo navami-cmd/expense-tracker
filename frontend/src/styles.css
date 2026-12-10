@@ -20,7 +20,7 @@
 body {
   margin: 0;
   font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--ink);
   background: var(--paper);
@@ -51,7 +51,7 @@ a {
 label {
   display: block;
   margin-bottom: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--muted);
 }
@@ -281,7 +281,7 @@ input::placeholder {
 
 .summary-box span {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   color: #555;
   margin-bottom: 6px;
 }
@@ -328,7 +328,7 @@ input::placeholder {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 th,
