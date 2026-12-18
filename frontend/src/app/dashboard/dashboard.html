@@ -25,11 +25,20 @@
   <div class="card">
     <h3>{{ editingId() ? 'Edit Transaction' : 'Add Transaction' }}</h3>
 
+    <input #billInput type="file" accept="image/*,application/pdf" hidden (change)="onBillSelected($event)" />
+    <button type="button" class="secondary" style="margin: 0 0 6px" [disabled]="analyzing()" (click)="billInput.click()">
+      {{ analyzing() ? 'Reading your bill...' : 'Upload bill' }}
+    </button>
+    <p class="empty" style="margin-bottom: 14px">Upload a photo or PDF of a bill and the form fills in by itself.</p>
+
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
     @if (success()) {
       <p class="success">{{ success() }}</p>
+    }
+    @if (billNote()) {
+      <p [class]="billWarning() ? 'error' : 'success'">{{ billNote() }}</p>
     }
 
     <form (ngSubmit)="save()">

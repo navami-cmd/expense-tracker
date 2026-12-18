@@ -25,6 +25,15 @@ export interface NewTransaction {
   remarks: string;
 }
 
+export interface BillResult {
+  merchant: string;
+  date: string | null;
+  amount: number | null;
+  category_id: number | null;
+  category: string | null;
+  confidence: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TransactionService {
   private http = inject(HttpClient);
@@ -48,5 +57,11 @@ export class TransactionService {
 
   deleteTransaction(id: number) {
     return this.http.delete<{ message: string }>(`${this.api}/transactions/${id}`);
+  }
+
+  analyzeBill(file: File) {
+    const form = new FormData();
+    form.append('bill', file);
+    return this.http.post<BillResult>(`${this.api}/bills/analyze`, form);
   }
 }

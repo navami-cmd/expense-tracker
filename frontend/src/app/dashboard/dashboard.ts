@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
-import { Category, Transaction, TransactionService } from '../transaction.service';
+import { BillResult, Category, Transaction, TransactionService } from '../transaction.service';
 
 function today() {
   const d = new Date();
@@ -37,6 +37,10 @@ export class Dashboard {
   success = signal('');
   loading = signal(false);
 
+  analyzing = signal(false);
+  billNote = signal('');
+  billWarning = signal(false);
+
   totalIncome = computed(() =>
     this.transactions()
       .filter((t) => t.type === 'income')
@@ -48,13 +52,6 @@ export class Dashboard {
       .reduce((sum, t) => sum + Number(t.amount), 0),
   );
   balance = computed(() => this.totalIncome() - this.totalExpense());
-    spentPercent = computed(() => {
-    const income = this.totalIncome();
-    const expense = this.totalExpense();
-    if (expense === 0) return 0;
-    if (income === 0) return 100;
-    return Math.min(100, Math.round((expense / income) * 100));
-  });
 
   constructor() {
     this.loadCategories();
@@ -77,12 +74,77 @@ export class Dashboard {
       error: (err) => this.handleError(err),
     });
   }
-    onTypeChange(newType: string) {
+
+  onTypeChange(newType: string) {
     if (newType === this.type()) return;
     this.type.set(newType);
     this.loadCategories();
   }
 
+  onBillSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.error.set('');
+    this.success.set('');
+    this.billNote.set('');
+
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+    if (!allowed.includes(file.type)) {
+      this.error.set('Please upload a JPG, PNG, WEBP or PDF file');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      this.error.set('File is too large (max 8 MB)');
+      return;
+    }
+
+    this.analyzing.set(true);
+    this.txService.analyzeBill(file).subscribe({
+      next: (res) => {
+        this.analyzing.set(false);
+        this.fillFromBill(res);
+      },
+      error: (err) => {
+        this.analyzing.set(false);
+        this.handleError(err);
+      },
+    });
+  }
+
+  private fillFromBill(res: BillResult) {
+    this.editingId.set(null);
+    this.type.set('expense');
+    this.amount.set(res.amount !== null ? String(res.amount) : '');
+    this.date.set(res.date || today());
+    this.remarks.set(res.merchant || '');
+
+    this.txService.getCategories('expense').subscribe({
+      next: (list) => {
+        this.categories.set(list);
+        this.categoryId.set(res.category_id);
+      },
+      error: (err) => this.handleError(err),
+    });
+
+    const missing: string[] = [];
+    if (res.amount === null) missing.push('amount');
+    if (!res.date) missing.push('date');
+    if (res.category_id === null) missing.push('category');
+
+    if (missing.length > 0) {
+      this.billWarning.set(true);
+      this.billNote.set('Could not read the ' + missing.join(', ') + ' from this bill. Please fill it in yourself.');
+    } else if (res.confidence !== null && res.confidence < 0.7) {
+      this.billWarning.set(true);
+      this.billNote.set('I am not very sure about this bill. Please check the details carefully before adding.');
+    } else {
+      this.billWarning.set(false);
+      this.billNote.set('Filled from your bill. Please check the details, then click Add Transaction.');
+    }
+  }
 
   save() {
     this.error.set('');
@@ -126,6 +188,7 @@ export class Dashboard {
   edit(t: Transaction) {
     this.error.set('');
     this.success.set('');
+    this.billNote.set('');
     this.editingId.set(t.id);
     this.type.set(t.type);
     this.amount.set(String(Number(t.amount)));
@@ -168,6 +231,7 @@ export class Dashboard {
     this.remarks.set('');
     this.categoryId.set(null);
     this.date.set(today());
+    this.billNote.set('');
   }
 
   handleError(err: any) {

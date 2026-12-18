@@ -10,6 +10,7 @@ app.use(express.json());
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/transactions', require('./routes/transactions'));
+app.use('/api/bills', require('./routes/bills'));
 
 // test route to check the database connection
 app.get('/', async (req, res) => {
