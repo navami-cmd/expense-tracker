@@ -34,4 +34,6 @@ INSERT INTO categories (name, type) VALUES
   ('Travel', 'expense'),
   ('Shopping', 'expense'),
   ('Bills', 'expense'),
-  ('Rent', 'expense');
+  ('Rent', 'expense'),
+  ('Health', 'expense'),
+  ('Other', 'expense');
