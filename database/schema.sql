@@ -26,6 +26,15 @@ CREATE TABLE IF NOT EXISTS transactions (
   FOREIGN KEY (category_id) REFERENCES categories(id)
 );
 
+CREATE TABLE IF NOT EXISTS bill_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  transaction_id INT NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  quantity DECIMAL(10,2) NULL,
+  price DECIMAL(10,2) NULL,
+  FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE
+);
+
 INSERT INTO categories (name, type) VALUES
   ('Salary', 'income'),
   ('Freelance', 'income'),
