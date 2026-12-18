@@ -77,6 +77,40 @@
         </div>
       </div>
 
+      @if (billItems().length > 0) {
+        <div style="margin-bottom: 14px">
+          <h4 style="margin: 0 0 6px">Items on this bill ({{ billItems().length }})</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (it of billItems(); track $index) {
+                  <tr>
+                    <td>{{ it.name }}</td>
+                    <td>{{ it.quantity ?? '' }}</td>
+                    <td>{{ it.price !== null ? (it.price | number: '1.2-2') : '' }}</td>
+                    <td class="actions">
+                      <button type="button" class="row-btn delete" (click)="removeItem($index)">Remove</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="empty" style="margin-top: 6px">Items total: {{ itemsTotal() | number: '1.2-2' }}</p>
+          @if (itemsDiffer()) {
+            <p class="empty">The items add up to a different amount than the total above. Taxes, discounts or unread lines can cause this.</p>
+          }
+        </div>
+      }
+
       <div class="btn-row">
         <button type="submit" [disabled]="loading()">
           {{ loading() ? 'Saving...' : editingId() ? 'Update Transaction' : 'Add Transaction' }}
@@ -121,10 +155,35 @@
                 </td>
                 <td>{{ t.remarks }}</td>
                 <td class="actions">
+                  @if (t.item_count > 0) {
+                    <button type="button" class="row-btn" (click)="toggleItems(t)">
+                      {{ openId() === t.id ? 'Hide items' : 'Items (' + t.item_count + ')' }}
+                    </button>
+                  }
                   <button type="button" class="row-btn" (click)="edit(t)">Edit</button>
                   <button type="button" class="row-btn delete" (click)="remove(t)">Delete</button>
                 </td>
               </tr>
+              @if (openId() === t.id) {
+                <tr>
+                  <td colspan="6">
+                    <strong>Items on this bill</strong>
+                    <ul style="margin: 6px 0 0; padding-left: 18px">
+                      @for (it of openItems(); track $index) {
+                        <li>
+                          {{ it.name }}
+                          @if (it.quantity) {
+                            (x{{ it.quantity }})
+                          }
+                          @if (it.price !== null) {
+                            : {{ it.price | number: '1.2-2' }}
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

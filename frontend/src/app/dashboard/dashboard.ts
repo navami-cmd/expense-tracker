@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
-import { BillResult, Category, Transaction, TransactionService } from '../transaction.service';
+import { BillItem, BillResult, Category, Transaction, TransactionService } from '../transaction.service';
 
 function today() {
   const d = new Date();
@@ -40,6 +40,10 @@ export class Dashboard {
   analyzing = signal(false);
   billNote = signal('');
   billWarning = signal(false);
+  billItems = signal<BillItem[]>([]);
+
+  openId = signal<number | null>(null);
+  openItems = signal<BillItem[]>([]);
 
   totalIncome = computed(() =>
     this.transactions()
@@ -52,6 +56,13 @@ export class Dashboard {
       .reduce((sum, t) => sum + Number(t.amount), 0),
   );
   balance = computed(() => this.totalIncome() - this.totalExpense());
+
+  itemsTotal = computed(() => this.billItems().reduce((sum, it) => sum + (it.price ?? 0), 0));
+  itemsDiffer = computed(() => {
+    const items = this.itemsTotal();
+    const amount = Number(this.amount());
+    return items > 0 && amount > 0 && Math.abs(items - amount) > 0.01;
+  });
 
   constructor() {
     this.loadCategories();
@@ -78,6 +89,7 @@ export class Dashboard {
   onTypeChange(newType: string) {
     if (newType === this.type()) return;
     this.type.set(newType);
+    this.billItems.set([]);
     this.loadCategories();
   }
 
@@ -120,6 +132,7 @@ export class Dashboard {
     this.amount.set(res.amount !== null ? String(res.amount) : '');
     this.date.set(res.date || today());
     this.remarks.set(res.merchant || '');
+    this.billItems.set(res.items || []);
 
     this.txService.getCategories('expense').subscribe({
       next: (list) => {
@@ -139,11 +152,15 @@ export class Dashboard {
       this.billNote.set('Could not read the ' + missing.join(', ') + ' from this bill. Please fill it in yourself.');
     } else if (res.confidence !== null && res.confidence < 0.7) {
       this.billWarning.set(true);
-      this.billNote.set('I am not very sure about this bill. Please check the details carefully before adding.');
+      this.billNote.set('I am not very sure about this bill. Please check the details and items carefully before adding.');
     } else {
       this.billWarning.set(false);
-      this.billNote.set('Filled from your bill. Please check the details, then click Add Transaction.');
+      this.billNote.set('Filled from your bill. Please check the details and items, then click Add Transaction.');
     }
+  }
+
+  removeItem(index: number) {
+    this.billItems.update((list) => list.filter((_, i) => i !== index));
   }
 
   save() {
@@ -159,15 +176,17 @@ export class Dashboard {
       return;
     }
 
+    const id = this.editingId();
     const data = {
       amount: Number(this.amount()),
       category_id: this.categoryId()!,
       type: this.type(),
       date: this.date(),
       remarks: this.remarks(),
+      // items are only sent when a new transaction comes from a bill
+      items: id ? undefined : this.billItems(),
     };
 
-    const id = this.editingId();
     const request = id ? this.txService.updateTransaction(id, data) : this.txService.addTransaction(data);
 
     this.loading.set(true);
@@ -189,6 +208,7 @@ export class Dashboard {
     this.error.set('');
     this.success.set('');
     this.billNote.set('');
+    this.billItems.set([]);
     this.editingId.set(t.id);
     this.type.set(t.type);
     this.amount.set(String(Number(t.amount)));
@@ -212,6 +232,20 @@ export class Dashboard {
     this.success.set('');
   }
 
+  toggleItems(t: Transaction) {
+    if (this.openId() === t.id) {
+      this.openId.set(null);
+      return;
+    }
+    this.txService.getItems(t.id).subscribe({
+      next: (rows) => {
+        this.openItems.set(rows);
+        this.openId.set(t.id);
+      },
+      error: (err) => this.handleError(err),
+    });
+  }
+
   remove(t: Transaction) {
     if (!window.confirm('Delete this transaction?')) return;
 
@@ -219,6 +253,7 @@ export class Dashboard {
       next: () => {
         this.success.set('Transaction deleted');
         if (this.editingId() === t.id) this.resetForm();
+        if (this.openId() === t.id) this.openId.set(null);
         this.loadTransactions();
       },
       error: (err) => this.handleError(err),
@@ -232,6 +267,7 @@ export class Dashboard {
     this.categoryId.set(null);
     this.date.set(today());
     this.billNote.set('');
+    this.billItems.set([]);
   }
 
   handleError(err: any) {
