@@ -201,224 +201,34 @@ input::placeholder {
 
 /* ---------- dashboard ---------- */
 .page {
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 20px 16px 40px;
+  padding: 24px 24px 56px;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 
 .topbar h2 {
   margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 14px;
+  gap: 14px;
+  font-size: 15px;
+  color: var(--muted);
 }
 
 .page button {
   width: 100%;
   margin-top: 18px;
-  padding: 10px;
-  background: var(--navy);
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.page button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.page button.small {
-  width: auto;
-  margin-top: 0;
-  padding: 6px 14px;
-  font-size: 13px;
-}
-
-.page button.secondary {
-  background: #6b7280;
-}
-
-.page button.row-btn {
-  width: auto;
-  margin: 0 4px 0 0;
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-.page button.row-btn.delete {
-  background: var(--expense);
-}
-
-.summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.summary-box {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 14px;
-  text-align: center;
-}
-
-.summary-box span {
-  display: block;
-  font-size: 14px;
-  color: #555;
-  margin-bottom: 6px;
-}
-
-.summary-box strong {
-  font-size: 20px;
-}
-
-/* the form on the left, the transactions on the right */
-.workspace {
-  display: grid;
-  grid-template-columns: 380px minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.workspace .card {
-  margin-bottom: 0;
-}
-
-.workspace .grid {
-  grid-template-columns: 1fr;
-}
-
-.card {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 18px;
-}
-
-.card h3 {
-  margin: 0 0 8px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
-}
-
-.grid .full {
-  grid-column: 1 / -1;
-}
-
-.grid > div {
-  margin-bottom: 14px;
-}
-
-.btn-row {
-  display: flex;
-  gap: 10px;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 9px 8px;
-  border-bottom: 1px solid #e5e5e5;
-}
-
-th {
-  background: #f3f4f6;
-}
-
-.nowrap {
-  white-space: nowrap;
-}
-
-.badge {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.badge.income {
-  background: var(--income-bg);
-  color: var(--income);
-}
-
-.badge.expense {
-  background: var(--expense-bg);
-  color: var(--expense);
-}
-
-.amt {
-  font-weight: bold;
-}
-
-.income-text {
-  color: var(--income);
-}
-
-.expense-text {
-  color: var(--expense);
-}
-
-.actions {
-  white-space: nowrap;
-}
-
-.empty {
-  color: #666;
-  font-size: 14px;
-}
-
-@media (max-width: 960px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-  .workspace .card {
-    margin-bottom: 18px;
-  }
-}
-
-@media (max-width: 600px) {
-  .grid,
-  .summary {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
+  padding: 11px;

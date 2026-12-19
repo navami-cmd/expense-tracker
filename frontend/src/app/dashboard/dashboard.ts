@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../auth.service';
@@ -12,9 +12,15 @@ function today() {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
+// "2026-12" becomes "December 2026"
+function monthLabel(ym: string) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+}
+
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, DecimalPipe],
+  imports: [FormsModule, DecimalPipe, DatePipe],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -45,13 +51,41 @@ export class Dashboard {
   openId = signal<number | null>(null);
   openItems = signal<BillItem[]>([]);
 
+  // filters for the list
+  search = signal('');
+  filterType = signal('all');
+  filterMonth = signal('all');
+
+  months = computed(() => {
+    const unique = new Set(this.transactions().map((t) => t.date.slice(0, 7)));
+    return Array.from(unique)
+      .sort()
+      .reverse()
+      .map((m) => ({ value: m, label: monthLabel(m) }));
+  });
+
+  filtered = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    return this.transactions().filter(
+      (t) =>
+        (this.filterType() === 'all' || t.type === this.filterType()) &&
+        (this.filterMonth() === 'all' || t.date.startsWith(this.filterMonth())) &&
+        (!q || t.category.toLowerCase().includes(q) || (t.remarks || '').toLowerCase().includes(q)),
+    );
+  });
+
+  filtersOn = computed(
+    () => this.search().trim() !== '' || this.filterType() !== 'all' || this.filterMonth() !== 'all',
+  );
+
+  // the summary boxes follow the filters
   totalIncome = computed(() =>
-    this.transactions()
+    this.filtered()
       .filter((t) => t.type === 'income')
       .reduce((sum, t) => sum + Number(t.amount), 0),
   );
   totalExpense = computed(() =>
-    this.transactions()
+    this.filtered()
       .filter((t) => t.type === 'expense')
       .reduce((sum, t) => sum + Number(t.amount), 0),
   );
@@ -84,6 +118,12 @@ export class Dashboard {
       next: (list) => this.transactions.set(list),
       error: (err) => this.handleError(err),
     });
+  }
+
+  clearFilters() {
+    this.search.set('');
+    this.filterType.set('all');
+    this.filterMonth.set('all');
   }
 
   onTypeChange(newType: string) {
@@ -223,63 +263,4 @@ export class Dashboard {
       error: (err) => this.handleError(err),
     });
 
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  cancelEdit() {
-    this.resetForm();
-    this.error.set('');
-    this.success.set('');
-  }
-
-  toggleItems(t: Transaction) {
-    if (this.openId() === t.id) {
-      this.openId.set(null);
-      return;
-    }
-    this.txService.getItems(t.id).subscribe({
-      next: (rows) => {
-        this.openItems.set(rows);
-        this.openId.set(t.id);
-      },
-      error: (err) => this.handleError(err),
-    });
-  }
-
-  remove(t: Transaction) {
-    if (!window.confirm('Delete this transaction?')) return;
-
-    this.txService.deleteTransaction(t.id).subscribe({
-      next: () => {
-        this.success.set('Transaction deleted');
-        if (this.editingId() === t.id) this.resetForm();
-        if (this.openId() === t.id) this.openId.set(null);
-        this.loadTransactions();
-      },
-      error: (err) => this.handleError(err),
-    });
-  }
-
-  resetForm() {
-    this.editingId.set(null);
-    this.amount.set('');
-    this.remarks.set('');
-    this.categoryId.set(null);
-    this.date.set(today());
-    this.billNote.set('');
-    this.billItems.set([]);
-  }
-
-  handleError(err: any) {
-    if (err.status === 401) {
-      this.logout();
-      return;
-    }
-    this.error.set(err.error?.error || 'Error ' + err.status + ': ' + err.message);
-  }
-
-  logout() {
-    this.auth.logout();
-    this.router.navigate(['/login']);
-  }
-}
+    // on a narrow screen the form

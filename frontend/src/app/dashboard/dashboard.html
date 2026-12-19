@@ -22,16 +22,20 @@
     </div>
   </div>
 
+  @if (filtersOn()) {
+    <p class="empty" style="margin: -8px 0 16px; text-align: center">Totals are for the filtered transactions below.</p>
+  }
+
   <div class="workspace">
     <div class="left">
       <div class="card">
         <h3>{{ editingId() ? 'Edit Transaction' : 'Add Transaction' }}</h3>
 
         <input #billInput type="file" accept="image/*,application/pdf" hidden (change)="onBillSelected($event)" />
-        <button type="button" class="secondary" style="margin: 0 0 6px" [disabled]="analyzing()" (click)="billInput.click()">
-          {{ analyzing() ? 'Reading your bill...' : 'Upload bill' }}
+        <button type="button" class="upload-box" [disabled]="analyzing()" (click)="billInput.click()">
+          {{ analyzing() ? 'Reading your bill...' : 'Upload a bill' }}
+          <small>Photo or PDF. The form fills in by itself.</small>
         </button>
-        <p class="empty" style="margin-bottom: 14px">Upload a photo or PDF of a bill and the form fills in by itself.</p>
 
         @if (error()) {
           <p class="error">{{ error() }}</p>
@@ -56,7 +60,7 @@
             <div>
               <label for="category">Category</label>
               <select id="category" name="category" [(ngModel)]="categoryId">
-                <option [ngValue]="null">Select a category</option>
+                <option [ngValue]="null">Select</option>
                 @for (c of categories(); track c.id) {
                   <option [ngValue]="c.id">{{ c.name }}</option>
                 }
@@ -80,15 +84,15 @@
           </div>
 
           @if (billItems().length > 0) {
-            <div style="margin-bottom: 14px">
-              <h4 style="margin: 0 0 6px">Items on this bill ({{ billItems().length }})</h4>
+            <div class="items-box">
+              <h4>Items on this bill ({{ billItems().length }})</h4>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Item</th>
                       <th>Qty</th>
-                      <th>Price</th>
+                      <th class="num">Price</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -97,16 +101,16 @@
                       <tr>
                         <td>{{ it.name }}</td>
                         <td>{{ it.quantity ?? '' }}</td>
-                        <td>{{ it.price !== null ? (it.price | number: '1.2-2') : '' }}</td>
-                        <td class="actions">
-                          <button type="button" class="row-btn delete" (click)="removeItem($index)">Remove</button>
+                        <td class="num">{{ it.price !== null ? (it.price | number: '1.2-2') : '' }}</td>
+                        <td class="num">
+                          <button type="button" class="link-btn danger" (click)="removeItem($index)">Remove</button>
                         </td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
-              <p class="empty" style="margin-top: 6px">Items total: {{ itemsTotal() | number: '1.2-2' }}</p>
+              <p class="empty" style="margin-top: 8px">Items total: {{ itemsTotal() | number: '1.2-2' }}</p>
               @if (itemsDiffer()) {
                 <p class="empty">The items add up to a different amount than the total above. Taxes, discounts or unread lines can cause this.</p>
               }
@@ -132,66 +136,95 @@
         @if (transactions().length === 0) {
           <p class="empty">No transactions yet. Add your first one on the left.</p>
         } @else {
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Category</th>
-                  <th>Type</th>
-                  <th>Amount</th>
-                  <th>Remarks</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (t of transactions(); track t.id) {
+          <div class="filters">
+            <input type="search" aria-label="Search" placeholder="Search category or remarks" [(ngModel)]="search" />
+            <select aria-label="Filter by type" [(ngModel)]="filterType">
+              <option value="all">All types</option>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+            <select aria-label="Filter by month" [(ngModel)]="filterMonth">
+              <option value="all">All months</option>
+              @for (m of months(); track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filter-note">
+            <span>Showing {{ filtered().length }} of {{ transactions().length }}</span>
+            @if (filtersOn()) {
+              <button type="button" class="link-btn" (click)="clearFilters()">Clear filters</button>
+            }
+          </div>
+
+          @if (filtered().length === 0) {
+            <p class="empty">No transactions match these filters.</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead>
                   <tr>
-                    <td class="nowrap">{{ t.date }}</td>
-                    <td>{{ t.category }}</td>
-                    <td>
-                      <span class="badge" [class.income]="t.type === 'income'" [class.expense]="t.type === 'expense'">
-                        {{ t.type === 'income' ? 'Income' : 'Expense' }}
-                      </span>
-                    </td>
-                    <td [class]="t.type === 'income' ? 'amt nowrap income-text' : 'amt nowrap expense-text'">
-                      {{ t.type === 'income' ? '+' : '-' }}{{ t.amount }}
-                    </td>
-                    <td>{{ t.remarks }}</td>
-                    <td class="actions">
-                      @if (t.item_count > 0) {
-                        <button type="button" class="row-btn" (click)="toggleItems(t)">
-                          {{ openId() === t.id ? 'Hide items' : 'Items (' + t.item_count + ')' }}
-                        </button>
-                      }
-                      <button type="button" class="row-btn" (click)="edit(t)">Edit</button>
-                      <button type="button" class="row-btn delete" (click)="remove(t)">Delete</button>
-                    </td>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Actions</th>
                   </tr>
-                  @if (openId() === t.id) {
+                </thead>
+                <tbody>
+                  @for (t of filtered(); track t.id) {
                     <tr>
-                      <td colspan="6">
-                        <strong>Items on this bill</strong>
-                        <ul style="margin: 6px 0 0; padding-left: 18px">
-                          @for (it of openItems(); track $index) {
-                            <li>
-                              {{ it.name }}
-                              @if (it.quantity) {
-                                (x{{ it.quantity }})
-                              }
-                              @if (it.price !== null) {
-                                : {{ it.price | number: '1.2-2' }}
-                              }
-                            </li>
-                          }
-                        </ul>
+                      <td class="nowrap">{{ t.date | date: 'd MMM y' }}</td>
+                      <td>
+                        <div class="cat-name">{{ t.category }}</div>
+                        @if (t.remarks) {
+                          <div class="remark">{{ t.remarks }}</div>
+                        }
+                      </td>
+                      <td>
+                        <span class="badge" [class.income]="t.type === 'income'" [class.expense]="t.type === 'expense'">
+                          {{ t.type === 'income' ? 'Income' : 'Expense' }}
+                        </span>
+                      </td>
+                      <td class="num nowrap amt" [class.income-text]="t.type === 'income'" [class.expense-text]="t.type === 'expense'">
+                        {{ t.type === 'income' ? '+' : '-' }}{{ t.amount }}
+                      </td>
+                      <td class="num nowrap">
+                        @if (t.item_count > 0) {
+                          <button type="button" class="link-btn" (click)="toggleItems(t)">
+                            {{ openId() === t.id ? 'Hide items' : 'Items (' + t.item_count + ')' }}
+                          </button>
+                        }
+                        <button type="button" class="link-btn" (click)="edit(t)">Edit</button>
+                        <button type="button" class="link-btn danger" (click)="remove(t)">Delete</button>
                       </td>
                     </tr>
+                    @if (openId() === t.id) {
+                      <tr class="detail-row">
+                        <td colspan="5">
+                          <strong>Items on this bill</strong>
+                          <ul style="margin: 6px 0 0; padding-left: 18px">
+                            @for (it of openItems(); track $index) {
+                              <li>
+                                {{ it.name }}
+                                @if (it.quantity) {
+                                  (x{{ it.quantity }})
+                                }
+                                @if (it.price !== null) {
+                                  : {{ it.price | number: '1.2-2' }}
+                                }
+                              </li>
+                            }
+                          </ul>
+                        </td>
+                      </tr>
+                    }
                   }
-                }
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          }
         }
       </div>
     </div>
