@@ -131,7 +131,10 @@
 
     <div class="right">
       <div class="card">
-        <h3>Your Transactions</h3>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab" role="tab" [class.active]="view() === 'list'" [attr.aria-selected]="view() === 'list'" (click)="view.set('list')">Transactions</button>
+          <button type="button" class="tab" role="tab" [class.active]="view() === 'chart'" [attr.aria-selected]="view() === 'chart'" (click)="view.set('chart')">By category</button>
+        </div>
 
         @if (transactions().length === 0) {
           <p class="empty">No transactions yet. Add your first one on the left.</p>
@@ -158,72 +161,86 @@
             }
           </div>
 
-          @if (filtered().length === 0) {
-            <p class="empty">No transactions match these filters.</p>
-          } @else {
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Category</th>
-                    <th>Type</th>
-                    <th class="num">Amount</th>
-                    <th class="num">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (t of filtered(); track t.id) {
+          @if (view() === 'list') {
+            @if (filtered().length === 0) {
+              <p class="empty">No transactions match these filters.</p>
+            } @else {
+              <div class="table-wrap">
+                <table>
+                  <thead>
                     <tr>
-                      <td class="nowrap">{{ t.date | date: 'd MMM y' }}</td>
-                      <td>
-                        <div class="cat-name">{{ t.category }}</div>
-                        @if (t.remarks) {
-                          <div class="remark">{{ t.remarks }}</div>
-                        }
-                      </td>
-                      <td>
-                        <span class="badge" [class.income]="t.type === 'income'" [class.expense]="t.type === 'expense'">
-                          {{ t.type === 'income' ? 'Income' : 'Expense' }}
-                        </span>
-                      </td>
-                      <td class="num nowrap amt" [class.income-text]="t.type === 'income'" [class.expense-text]="t.type === 'expense'">
-                        {{ t.type === 'income' ? '+' : '-' }}{{ t.amount }}
-                      </td>
-                      <td class="num nowrap">
-                        @if (t.item_count > 0) {
-                          <button type="button" class="link-btn" (click)="toggleItems(t)">
-                            {{ openId() === t.id ? 'Hide items' : 'Items (' + t.item_count + ')' }}
-                          </button>
-                        }
-                        <button type="button" class="link-btn" (click)="edit(t)">Edit</button>
-                        <button type="button" class="link-btn danger" (click)="remove(t)">Delete</button>
-                      </td>
+                      <th>Date</th>
+                      <th>Category</th>
+                      <th>Type</th>
+                      <th class="num">Amount</th>
+                      <th class="num">Actions</th>
                     </tr>
-                    @if (openId() === t.id) {
-                      <tr class="detail-row">
-                        <td colspan="5">
-                          <strong>Items on this bill</strong>
-                          <ul style="margin: 6px 0 0; padding-left: 18px">
-                            @for (it of openItems(); track $index) {
-                              <li>
-                                {{ it.name }}
-                                @if (it.quantity) {
-                                  (x{{ it.quantity }})
-                                }
-                                @if (it.price !== null) {
-                                  : {{ it.price | number: '1.2-2' }}
-                                }
-                              </li>
-                            }
-                          </ul>
+                  </thead>
+                  <tbody>
+                    @for (t of filtered(); track t.id) {
+                      <tr>
+                        <td class="nowrap">{{ t.date | date: 'd MMM y' }}</td>
+                        <td>
+                          <div class="cat-name">{{ t.category }}</div>
+                          @if (t.remarks) {
+                            <div class="remark">{{ t.remarks }}</div>
+                          }
+                        </td>
+                        <td>
+                          <span class="badge" [class.income]="t.type === 'income'" [class.expense]="t.type === 'expense'">
+                            {{ t.type === 'income' ? 'Income' : 'Expense' }}
+                          </span>
+                        </td>
+                        <td class="num nowrap amt" [class.income-text]="t.type === 'income'" [class.expense-text]="t.type === 'expense'">
+                          {{ t.type === 'income' ? '+' : '-' }}{{ t.amount }}
+                        </td>
+                        <td class="num nowrap">
+                          @if (t.item_count > 0) {
+                            <button type="button" class="act-btn" (click)="toggleItems(t)">
+                              {{ openId() === t.id ? 'Hide items' : 'Items (' + t.item_count + ')' }}
+                            </button>
+                          }
+                          <button type="button" class="act-btn" (click)="edit(t)">Edit</button>
+                          <button type="button" class="act-btn danger" (click)="remove(t)">Delete</button>
                         </td>
                       </tr>
+                      @if (openId() === t.id) {
+                        <tr class="detail-row">
+                          <td colspan="5">
+                            <strong>Items on this bill</strong>
+                            <ul style="margin: 6px 0 0; padding-left: 18px">
+                              @for (it of openItems(); track $index) {
+                                <li>
+                                  {{ it.name }}
+                                  @if (it.quantity) {
+                                    (x{{ it.quantity }})
+                                  }
+                                  @if (it.price !== null) {
+                                    : {{ it.price | number: '1.2-2' }}
+                                  }
+                                </li>
+                              }
+                            </ul>
+                          </td>
+                        </tr>
+                      }
                     }
-                  }
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+            }
+          } @else {
+            @if (breakdown().length === 0) {
+              <p class="empty">No expenses to show for these filters.</p>
+            } @else {
+              @for (b of breakdown(); track b.name) {
+                <div class="cat-row">
+                  <span class="label">{{ b.name }}</span>
+                  <div class="bar-track"><div class="bar-fill" [style.width.%]="b.bar"></div></div>
+                  <span class="value">{{ b.total | number: '1.2-2' }} <small>{{ b.percent }}%</small></span>
+                </div>
+              }
+            }
           }
         }
       </div>

@@ -51,6 +51,9 @@ export class Dashboard {
   openId = signal<number | null>(null);
   openItems = signal<BillItem[]>([]);
 
+  // which tab is open on the right: the list or the category breakdown
+  view = signal<'list' | 'chart'>('list');
+
   // filters for the list
   search = signal('');
   filterType = signal('all');
@@ -90,6 +93,22 @@ export class Dashboard {
       .reduce((sum, t) => sum + Number(t.amount), 0),
   );
   balance = computed(() => this.totalIncome() - this.totalExpense());
+
+  // spending by category, biggest first (follows the filters too)
+  breakdown = computed(() => {
+    const totals = new Map<string, number>();
+    for (const t of this.filtered()) {
+      if (t.type !== 'expense') continue;
+      totals.set(t.category, (totals.get(t.category) || 0) + Number(t.amount));
+    }
+    const sum = Array.from(totals.values()).reduce((a, b) => a + b, 0);
+    return Array.from(totals.entries())
+      .map(([name, total]) => {
+        const pct = sum > 0 ? (total / sum) * 100 : 0;
+        return { name, total, percent: Math.round(pct), bar: Math.max(2, pct) };
+      })
+      .sort((a, b) => b.total - a.total);
+  });
 
   itemsTotal = computed(() => this.billItems().reduce((sum, it) => sum + (it.price ?? 0), 0));
   itemsDiffer = computed(() => {
@@ -263,4 +282,66 @@ export class Dashboard {
       error: (err) => this.handleError(err),
     });
 
-    // on a narrow screen the form
+    // on a narrow screen the form is above the list, so scroll up to it
+    if (window.innerWidth <= 960) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  cancelEdit() {
+    this.resetForm();
+    this.error.set('');
+    this.success.set('');
+  }
+
+  toggleItems(t: Transaction) {
+    if (this.openId() === t.id) {
+      this.openId.set(null);
+      return;
+    }
+    this.txService.getItems(t.id).subscribe({
+      next: (rows) => {
+        this.openItems.set(rows);
+        this.openId.set(t.id);
+      },
+      error: (err) => this.handleError(err),
+    });
+  }
+
+  remove(t: Transaction) {
+    if (!window.confirm('Delete this transaction?')) return;
+
+    this.txService.deleteTransaction(t.id).subscribe({
+      next: () => {
+        this.success.set('Transaction deleted');
+        if (this.editingId() === t.id) this.resetForm();
+        if (this.openId() === t.id) this.openId.set(null);
+        this.loadTransactions();
+      },
+      error: (err) => this.handleError(err),
+    });
+  }
+
+  resetForm() {
+    this.editingId.set(null);
+    this.amount.set('');
+    this.remarks.set('');
+    this.categoryId.set(null);
+    this.date.set(today());
+    this.billNote.set('');
+    this.billItems.set([]);
+  }
+
+  handleError(err: any) {
+    if (err.status === 401) {
+      this.logout();
+      return;
+    }
+    this.error.set(err.error?.error || 'Error ' + err.status + ': ' + err.message);
+  }
+
+  logout() {
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
+}
